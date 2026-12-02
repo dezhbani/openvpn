@@ -48,4 +48,8 @@ jobs:
         with:
           name: openvpn-msvc-amd64
           path: |
-            ${{ github.workspace }}/out/**/openvpn.exe
+            ${{ github.workspace }}/out/**/*.exe
+            ${{ github.workspace }}/out/**/*.dll
+            !${{ github.workspace }}/out/**/test_*.exe
+            !${{ github.workspace }}/out/**/CMakeFiles/**
+            !${{ github.workspace }}/out/**/vcpkg_installed/**
