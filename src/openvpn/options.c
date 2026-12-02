@@ -755,6 +755,9 @@ static const char usage_message[] =
     "--show-net-up   : Show " PACKAGE_NAME "'s view of routing table and net adapter list\n"
     "                  after TAP adapter is up and routes have been added.\n"
     "--block-outside-dns   : Block DNS on other network adapters to prevent DNS leaks\n"
+    "--split-tunnel-app exe : Only the application exe (absolute path, repeatable) uses the\n"
+    "                  VPN; all other traffic bypasses it. Needs the ovpnsplit driver and\n"
+    "                  a redirect-gateway configuration.\n"
     "Windows Standalone Options:\n"
     "\n"
     "--show-adapters : Show all TAP-Windows adapters.\n"
@@ -6596,6 +6599,17 @@ add_option(struct options *options, char *p[], bool is_inline, const char *file,
     {
         VERIFY_PERMISSION(OPT_P_DHCPDNS);
         options->block_outside_dns = true;
+    }
+    else if (streq(p[0], "split-tunnel-app") && p[1] && !p[2])
+    {
+        VERIFY_PERMISSION(OPT_P_GENERAL);
+        if (options->n_split_tunnel_apps >= MAX_SPLIT_TUNNEL_APPS)
+        {
+            msg(msglevel, "--split-tunnel-app: at most %d applications are supported",
+                MAX_SPLIT_TUNNEL_APPS);
+            goto err;
+        }
+        options->split_tunnel_apps[options->n_split_tunnel_apps++] = string_alloc(p[1], &options->gc);
     }
     else if (streq(p[0], "rdns-internal") && !p[1])
     /* standalone method for internal use

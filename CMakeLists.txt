@@ -647,6 +647,8 @@ set(SOURCE_FILES
     src/openvpn/vlan.h
     src/openvpn/wfp_block.c
     src/openvpn/wfp_block.h
+    src/openvpn/splitapp.c
+    src/openvpn/splitapp.h
     src/openvpn/win32.c
     src/openvpn/win32-util.c
     src/openvpn/win32.h

@@ -31,6 +31,7 @@
 #endif
 
 #include "win32.h"
+#include "splitapp.h"
 #include "init.h"
 #include "run_command.h"
 #include "sig.h"
@@ -1765,6 +1766,36 @@ del_wfp_block(const struct context *c, unsigned long adapter_index)
 }
 
 /**
+ * Enable or disable per-application split tunneling (--split-tunnel-app).
+ * Windows only; a noop elsewhere and when the option is not used.
+ */
+static void
+add_split_tunnel_apps(struct context *c)
+{
+#if defined(_WIN32)
+    if (c->options.n_split_tunnel_apps > 0)
+    {
+        if (!splitapp_enable(c->options.split_tunnel_apps, c->options.n_split_tunnel_apps,
+                             c->c1.tuntap->adapter_index))
+        {
+            msg(M_FATAL, "SPLITAPP: initialization failed");
+        }
+    }
+#endif
+}
+
+static void
+del_split_tunnel_apps(struct context *c)
+{
+#if defined(_WIN32)
+    if (c->options.n_split_tunnel_apps > 0)
+    {
+        splitapp_disable();
+    }
+#endif
+}
+
+/**
  * Determines if ifconfig execution should be disabled because of a
  * @param c
  * @return
@@ -1911,6 +1942,7 @@ do_open_tun(struct context *c, unsigned int *error_flags)
                     NULL, "up", c->c2.es);
 
         add_wfp_block(c);
+        add_split_tunnel_apps(c);
 
         /* possibly add routes */
         if ((route_order(c->c1.tuntap) == ROUTE_AFTER_TUN) && (!c->options.route_delay_defined))
@@ -1947,6 +1979,7 @@ do_open_tun(struct context *c, unsigned int *error_flags)
         }
 
         add_wfp_block(c);
+        add_split_tunnel_apps(c);
     }
     gc_free(&gc);
     return ret;
@@ -2063,6 +2096,7 @@ do_close_tun(struct context *c, bool force)
                     c->c2.es);
 
         del_wfp_block(c, adapter_index);
+        del_split_tunnel_apps(c);
 
         /* actually close tun/tap device based on --down-pre flag */
         if (c->options.down_pre)
@@ -2086,6 +2120,7 @@ do_close_tun(struct context *c, bool force)
         }
 
         del_wfp_block(c, adapter_index);
+        del_split_tunnel_apps(c);
     }
     gc_free(&gc);
 }

@@ -1,0 +1,48 @@
+name: build-ovpnsplit
+
+# Builds the ovpnsplit WFP callout driver (src/ovpnsplit) on a GitHub-hosted
+# Windows runner. Run it from the Actions tab of your own fork (workflow_dispatch)
+# or let it run on pushes that touch the driver.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'src/ovpnsplit/**'
+      - '.github/workflows/build-ovpnsplit.yml'
+
+jobs:
+  driver:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, ARM64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      # The runner image ships the Windows SDK but not the WDK. The WDK must match
+      # the installed SDK version (26100 = Windows 11 24H2).
+      - name: Install WDK
+        shell: pwsh
+        run: |
+          winget install --id Microsoft.WindowsWDK.10.0.26100 --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          # register the WDK's Visual Studio integration (provides the WindowsKernelModeDriver10.0 toolset)
+          $vsix = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Vsix\VS2022" -Filter 'WDK.vsix' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($vsix) {
+            $vsixInstaller = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find 'Common7\IDE\VSIXInstaller.exe'
+            & $vsixInstaller /quiet /admin $vsix.FullName
+          }
+
+      - name: Build driver
+        shell: pwsh
+        run: msbuild src\ovpnsplit\ovpnsplit.vcxproj /p:Configuration=Release /p:Platform=${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ovpnsplit-${{ matrix.platform }}
+          path: src/ovpnsplit/**/Release/*.sys
+          if-no-files-found: warn

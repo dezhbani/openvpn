@@ -699,6 +699,9 @@ struct options
     int route_method;
     bool block_outside_dns;
     enum tun_driver_type windows_driver;
+#define MAX_SPLIT_TUNNEL_APPS 64
+    const char *split_tunnel_apps[MAX_SPLIT_TUNNEL_APPS];
+    int n_split_tunnel_apps;
 #endif
 
     /** Whether the data channel uses the DATA_V2 header (peer-id).
