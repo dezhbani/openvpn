@@ -25,8 +25,10 @@
 #include <wdmsec.h>
 #include <ndis.h>
 #include <fwpsk.h>
-#include <fwpmk.h>
+/* initguid.h must come before fwpmk.h so that the FWPM_LAYER_* GUIDs used below
+ * (e.g. FWPM_LAYER_ALE_BIND_REDIRECT_V4) are defined here and not left unresolved */
 #include <initguid.h>
+#include <fwpmk.h>
 
 #include "ovpnsplit_ioctl.h"
 
