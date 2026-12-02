@@ -33,7 +33,16 @@ jobs:
           Test-Path "${env:ProgramFiles(x86)}\Windows Kits\10\Include\wdf"
       - name: Build driver
         shell: pwsh
-        run: msbuild src\ovpnsplit\ovpnsplit.vcxproj /p:Configuration=Release /p:Platform=${{ matrix.platform }}
+        run: |
+          msbuild src\ovpnsplit\ovpnsplit.vcxproj /p:Configuration=Release /p:Platform=${{ matrix.platform }} 2>&1 | Tee-Object build.log
+          $rc = $LASTEXITCODE
+          if ($rc -ne 0) {
+            # public annotations: build logs can't be read without a login
+            Select-String -Path build.log -Pattern 'error|MSB\d+' | Select-Object -First 15 | ForEach-Object {
+              Write-Host "::error::$($_.Line.Trim())"
+            }
+          }
+          exit $rc
 
       - uses: actions/upload-artifact@v4
         if: always()

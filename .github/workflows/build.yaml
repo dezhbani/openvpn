@@ -2,6 +2,7 @@
 name: Build
 on:
   push:
+    branches-ignore: [ split-tunnel-app ]
   pull_request:
 
 jobs:
